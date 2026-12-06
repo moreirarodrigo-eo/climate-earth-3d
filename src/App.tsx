@@ -154,129 +154,36 @@ function EnsoLiveChart({
         style={{ width: "100%", height: "auto", display: "block" }}
         aria-label="Gráfico temporal do índice Niño 3.4"
       >
-        {/* Linhas de referência: +0.5, 0, -0.5 */}
-        <line
-          x1={padL}
-          y1={yWarm}
-          x2={width - padR}
-          y2={yWarm}
-          stroke="rgba(249,115,22,0.35)"
-          strokeDasharray="2 2"
-          strokeWidth={1}
-        />
-        <line
-          x1={padL}
-          y1={yZero}
-          x2={width - padR}
-          y2={yZero}
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth={1}
-        />
-        <line
-          x1={padL}
-          y1={yCool}
-          x2={width - padR}
-          y2={yCool}
-          stroke="rgba(56,189,248,0.35)"
-          strokeDasharray="2 2"
-          strokeWidth={1}
-        />
+        <line x1={padL} y1={yWarm} x2={width - padR} y2={yWarm} stroke="rgba(249,115,22,0.35)" strokeDasharray="2 2" strokeWidth={1} />
+        <line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
+        <line x1={padL} y1={yCool} x2={width - padR} y2={yCool} stroke="rgba(56,189,248,0.35)" strokeDasharray="2 2" strokeWidth={1} />
 
-        {/* Rótulos do eixo Y */}
-        <text x={2} y={yWarm + 3} fontSize="7.5" fill="rgba(249,115,22,0.8)">
-          +0.5
-        </text>
-        <text x={9} y={yZero + 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">
-          0
-        </text>
-        <text x={2} y={yCool + 3} fontSize="7.5" fill="rgba(56,189,248,0.8)">
-          -0.5
-        </text>
+        <text x={2} y={yWarm + 3} fontSize="7.5" fill="rgba(249,115,22,0.8)">+0.5</text>
+        <text x={9} y={yZero + 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">0</text>
+        <text x={2} y={yCool + 3} fontSize="7.5" fill="rgba(56,189,248,0.8)">-0.5</text>
 
-        {/* Série completa (fundo) */}
-        <path
-          d={fullPath}
-          fill="none"
-          stroke="rgba(255,255,255,0.20)"
-          strokeWidth={1.2}
-        />
+        <path d={fullPath} fill="none" stroke="rgba(255,255,255,0.20)" strokeWidth={1.2} />
+        <path d={activePath} fill="none" stroke={accentColor} strokeWidth={1.9} strokeLinejoin="round" />
 
-        {/* Série até o mês atual */}
-        <path
-          d={activePath}
-          fill="none"
-          stroke={accentColor}
-          strokeWidth={1.9}
-          strokeLinejoin="round"
-        />
-
-        {/* Cursor vertical e ponto atual */}
-        <line
-          x1={cx}
-          y1={padT}
-          x2={cx}
-          y2={height - padB}
-          stroke="rgba(255,255,255,0.45)"
-          strokeDasharray="2 2"
-          strokeWidth={1}
-        />
+        <line x1={cx} y1={padT} x2={cx} y2={height - padB} stroke="rgba(255,255,255,0.45)" strokeDasharray="2 2" strokeWidth={1} />
         <circle cx={cx} cy={cy} r={3.6} fill={accentColor} stroke="#0b1220" strokeWidth={1.2} />
 
-        {/* Rótulos do eixo X */}
-        <text x={padL} y={height - 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">
-          {frames[0].label.slice(0, 4)}
-        </text>
-        <text
-          x={width - padR}
-          y={height - 3}
-          fontSize="7.5"
-          fill="rgba(255,255,255,0.45)"
-          textAnchor="end"
-        >
-          {frames[frames.length - 1].label.slice(0, 4)}
-        </text>
+        <text x={padL} y={height - 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">{frames[0].label.slice(0, 4)}</text>
+        <text x={width - padR} y={height - 3} fontSize="7.5" fill="rgba(255,255,255,0.45)" textAnchor="end">{frames[frames.length - 1].label.slice(0, 4)}</text>
       </svg>
 
-      {/* Mini barras comparativas dos 4 índices no mês atual */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 6,
-          marginTop: 8,
-          paddingTop: 8,
-          borderTop: "1px solid rgba(255,255,255,0.08)"
-        }}
-      >
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
         {bars.map((b) => {
           const pct = Math.min(100, (Math.abs(b.val) / 3.5) * 100);
           const color = getTempColor(b.val);
           return (
             <div key={b.key} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.55)" }}>
-                Niño {b.key}
-              </div>
-              <div
-                style={{
-                  height: 4,
-                  background: "rgba(255,255,255,0.1)",
-                  borderRadius: 2,
-                  overflow: "hidden",
-                  margin: "4px 0"
-                }}
-              >
-                <div
-                  style={{
-                    width: `${pct}%`,
-                    height: "100%",
-                    background: color,
-                    transition: "width 220ms ease"
-                  }}
-                />
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.55)" }}>Niño {b.key}</div>
+              <div style={{ height: 4, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden", margin: "4px 0" }}>
+                <div style={{ width: `${pct}%`, height: "100%", background: color, transition: "width 220ms ease" }} />
               </div>
               <div style={{ fontSize: 10, fontWeight: 600, color }}>
-                {b.val > 0 ? "+" : ""}
-                {b.val.toFixed(1).replace(".", ",")}°
+                {b.val > 0 ? "+" : ""}{b.val.toFixed(1).replace(".", ",")}°
               </div>
             </div>
           );
@@ -305,7 +212,6 @@ export default function App() {
 
   const currentFrame = series?.frames[frameIdx] ?? null;
 
-  // 1. Mede o container do globo
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -313,10 +219,7 @@ export default function App() {
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setStageSize({
-          width: Math.round(rect.width),
-          height: Math.round(rect.height)
-        });
+        setStageSize({ width: Math.round(rect.width), height: Math.round(rect.height) });
       }
     };
 
@@ -326,7 +229,6 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  // 2. Carrega timeseries.json
   useEffect(() => {
     const base = import.meta.env.BASE_URL;
     fetch(`${base}datasets/timeseries.json`)
@@ -344,30 +246,40 @@ export default function App() {
       });
   }, []);
 
-  // 3. Animação automática
   useEffect(() => {
     if (!playing || !series || series.frames.length === 0) return;
-
     const timer = window.setInterval(() => {
       setFrameIdx((prev) => (prev + 1) % series.frames.length);
     }, 800);
-
     return () => window.clearInterval(timer);
   }, [playing, series]);
 
-  // 4. Compõe e atualiza a textura do globo inteiro (DataURL)
+  // Lógica de Camada Refinada
   useEffect(() => {
     let cancelled = false;
 
     async function buildTexture() {
-      if (!currentFrame || (layer !== "anomaly" && layer !== "sst")) {
+      // Se for precipitação ou vento, volta para a Terra pura e avisa
+      if (layer === "precip" || layer === "wind") {
         setGlobeTexture(EARTH_TEXTURE);
+        setStatusMsg(`CAMADA ${layer.toUpperCase()} EM PREPARAÇÃO`);
         return;
       }
+
+      // Se for temperatura absoluta, volta para a Terra pura (já que não temos os dados)
+      if (layer === "sst") {
+        setGlobeTexture(EARTH_TEXTURE);
+        setStatusMsg(`TEMPERATURA ABSOLUTA EM PREPARAÇÃO`);
+        return;
+      }
+
+      // Lógica para Anomalia (padrão)
+      if (!currentFrame) return;
 
       const cached = textureCacheRef.current.get(currentFrame.texture);
       if (cached) {
         setGlobeTexture(cached);
+        setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label}`);
         return;
       }
 
@@ -387,14 +299,9 @@ export default function App() {
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        // Desenha a base da Terra
         ctx.drawImage(earthImgRef.current, 0, 0, canvas.width, canvas.height);
-
-        // Aplica um tom escuro para realçar as cores
         ctx.fillStyle = "rgba(4, 12, 24, 0.28)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Desenha a camada de anomalia
         ctx.globalAlpha = 0.88;
         ctx.drawImage(anomImg, 0, 0, canvas.width, canvas.height);
         ctx.globalAlpha = 1.0;
@@ -404,6 +311,7 @@ export default function App() {
 
         if (!cancelled) {
           setGlobeTexture(dataUrl);
+          setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label}`);
         }
       } catch (err: any) {
         console.error("Erro ao compor textura climática:", err);
@@ -420,16 +328,10 @@ export default function App() {
     };
   }, [currentFrame, layer]);
 
-  // Contorno branco sem preenchimento
   const highlightPaths = useMemo(
     () =>
       showNino
-        ? [
-            {
-              coords: REGIONS[highlightRegion].coords,
-              name: REGIONS[highlightRegion].label
-            }
-          ]
+        ? [{ coords: REGIONS[highlightRegion].coords, name: REGIONS[highlightRegion].label }]
         : [],
     [showNino, highlightRegion]
   );
@@ -470,18 +372,9 @@ export default function App() {
 
           <div className="control-group">
             <label htmlFor="month-select">MÊS DE VISUALIZAÇÃO</label>
-            <select
-              id="month-select"
-              value={frameIdx}
-              onChange={(e) => {
-                setPlaying(false);
-                setFrameIdx(Number(e.target.value));
-              }}
-            >
+            <select id="month-select" value={frameIdx} onChange={(e) => { setPlaying(false); setFrameIdx(Number(e.target.value)); }}>
               {series?.frames.map((f, idx) => (
-                <option key={f.label} value={idx}>
-                  {f.label} (Niño 3.4: {fmtTemp(f.nino34)})
-                </option>
+                <option key={f.label} value={idx}>{f.label} (Niño 3.4: {fmtTemp(f.nino34)})</option>
               ))}
             </select>
           </div>
@@ -490,19 +383,15 @@ export default function App() {
             <label htmlFor="layer">CAMADA DE DADOS</label>
             <select id="layer" value={layer} onChange={(e) => setLayer(e.target.value)}>
               <option value="anomaly">Anomalia de temperatura (SST)</option>
-              <option value="sst">Temperatura da superfície do mar</option>
-              <option value="precip">Precipitação (em preparação)</option>
-              <option value="wind">Ventos (em preparação)</option>
+              <option value="sst">Temperatura absoluta do mar (SST)</option>
+              <option value="precip">Precipitação</option>
+              <option value="wind">Ventos</option>
             </select>
           </div>
 
           <div className="control-group">
             <label htmlFor="region-select">ÁREA DE DESTAQUE (HIGHLIGHT)</label>
-            <select
-              id="region-select"
-              value={highlightRegion}
-              onChange={(e) => setHighlightRegion(e.target.value as keyof typeof REGIONS)}
-            >
+            <select id="region-select" value={highlightRegion} onChange={(e) => setHighlightRegion(e.target.value as keyof typeof REGIONS)}>
               <option value="nino3">Niño 3 (mais próximo da América do Sul)</option>
               <option value="nino34">Niño 3.4 (Pacífico Central)</option>
               <option value="nino12">Niño 1+2 (costa Peru/Equador)</option>
@@ -514,22 +403,14 @@ export default function App() {
               <strong>Mostrar destaque</strong>
               <small>{REGIONS[highlightRegion].label}</small>
             </div>
-            <button
-              className={`toggle ${showNino ? "active" : ""}`}
-              onClick={() => setShowNino(!showNino)}
-              aria-label="Alternar área de destaque"
-            ><span /></button>
+            <button className={`toggle ${showNino ? "active" : ""}`} onClick={() => setShowNino(!showNino)} aria-label="Alternar área de destaque"><span /></button>
           </div>
 
-          {/* GRÁFICO ENSO INTEGRADO */}
           <EnsoLiveChart frames={series?.frames ?? []} currentIdx={frameIdx} />
 
           <div className="notice">
             <span className="notice-icon">i</span>
-            <p>
-              Médias mensais de anomalia de TSM global extraídas do NOAA OISST v2.1 via
-              Google Earth Engine.
-            </p>
+            <p>Médias mensais de anomalia de TSM global extraídas do NOAA OISST v2.1 via Google Earth Engine.</p>
           </div>
           <div className="sidebar-footer">CLIMATE EARTH 3D · VERSÃO 0.3</div>
         </aside>
@@ -590,10 +471,7 @@ export default function App() {
               min={0}
               max={Math.max(0, (series?.frames.length ?? 1) - 1)}
               value={frameIdx}
-              onChange={(e) => {
-                setPlaying(false);
-                setFrameIdx(Number(e.target.value));
-              }}
+              onChange={(e) => { setPlaying(false); setFrameIdx(Number(e.target.value)); }}
               aria-label="Linha temporal"
             />
             <div className="timeline-years">
