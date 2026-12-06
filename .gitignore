@@ -1,13 +1,19 @@
+# Node / Vite
 node_modules/
 dist/
+dist-ssr/
+*.local
+
+# Python (GEE)
 .env
 .env.*
 !.env.example
 .venv/
 __pycache__/
 *.pyc
-.DS_Store
 .ipynb_checkpoints/
 credentials/
 *.key
-*.json
+
+# Sistema
+.DS_Store
