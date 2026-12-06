@@ -14,18 +14,6 @@ npm run dev
 
 Abra o endereço local apresentado pelo Vite.
 
-## Publicar no GitHub Pages
-
-1. Crie um repositório público chamado `climate-earth-3d`.
-2. Envie todo o conteúdo desta pasta para a branch `main`.
-3. No GitHub, abra **Settings → Pages**.
-4. Em **Build and deployment**, selecione **GitHub Actions** como source.
-5. A workflow `.github/workflows/deploy.yml` fará o build e a publicação a cada push na `main`.
-6. O endereço esperado será `https://SEU-USUARIO.github.io/climate-earth-3d/`.
-
-O `vite.config.ts` já configura o caminho `/climate-earth-3d/` durante o build
-no GitHub Actions e mantém `/` no desenvolvimento local.
-
 ## Estrutura
 
 - `src/`: interface React/TypeScript e globo 3D.
