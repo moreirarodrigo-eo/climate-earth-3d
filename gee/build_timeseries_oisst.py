@@ -5,12 +5,15 @@ import ee
 
 ee.Initialize(project="ee-rodrigomoreira")
 
-START_YEAR = 2023
+START_YEAR = 1981
 END_YEAR = 2026
 
+# Define o diretório base e a pasta específica para anomalias
 OUT_DIR = os.path.join("public", "datasets")
-FRAMES_DIR = os.path.join(OUT_DIR, "frames")
+FRAMES_DIR = os.path.join(OUT_DIR, "anomaly")  # <-- MUDANÇA AQUI
 TS_PATH = os.path.join(OUT_DIR, "timeseries.json")
+
+# Cria a pasta se não existir
 os.makedirs(FRAMES_DIR, exist_ok=True)
 
 # Regiões ENSO padrão NOAA (usadas apenas para o cálculo numérico dos índices)
@@ -72,7 +75,7 @@ for year in range(START_YEAR, END_YEAR + 1):
     for month in range(1, 13):
         ym = f"{year}-{month:02d}"
         png_name = f"oisst_anom_{ym}.png"
-        png_path = os.path.join(FRAMES_DIR, png_name)
+        png_path = os.path.join(FRAMES_DIR, png_name)  # Salva na pasta anomaly/
 
         # Pula meses que já estão completos (JSON + PNG)
         if ym in existing_by_label and os.path.exists(png_path):
@@ -110,6 +113,7 @@ for year in range(START_YEAR, END_YEAR + 1):
             with open(png_path, "wb") as f:
                 f.write(resp.content)
 
+        # Atualiza o caminho no JSON para apontar para a nova pasta
         existing_by_label[ym] = {
             "date": f"{ym}-15",
             "label": ym,
@@ -117,7 +121,7 @@ for year in range(START_YEAR, END_YEAR + 1):
             "nino3": indices.get("nino3", 0.0),
             "nino34": indices.get("nino34", 0.0),
             "nino4": indices.get("nino4", 0.0),
-            "texture": f"datasets/frames/{png_name}",
+            "texture": f"datasets/anomaly/{png_name}",  # <-- MUDANÇA AQUI
         }
         updated_year = True
 

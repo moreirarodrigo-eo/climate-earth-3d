@@ -75,10 +75,14 @@ function getTempColor(val: number) {
 
 function EnsoLiveChart({
   frames,
-  currentIdx
+  currentIdx,
+  onSelectIdx,
+  layer
 }: {
   frames: TimeFrame[];
   currentIdx: number;
+  onSelectIdx?: (idx: number) => void;
+  layer: string;
 }) {
   if (frames.length === 0) {
     return (
@@ -90,18 +94,27 @@ function EnsoLiveChart({
   }
 
   const current = frames[currentIdx] ?? frames[0];
-  const width = 260;
-  const height = 104;
-  const padL = 26;
-  const padR = 8;
-  const padT = 10;
-  const padB = 16;
+  const width = 800; 
+  const height = 180; 
+  const padL = 40;
+  const padR = 20;
+  const padT = 20;
+  const padB = 30;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
-  const vals = frames.map((f) => f.nino34);
-  const minVal = Math.min(-2.5, ...vals);
-  const maxVal = Math.max(2.5, ...vals);
+  const isSst = layer === "sst";
+  
+  // Calcula a média histórica para a anomalia (baseada em todos os dados do JSON)
+  const avgNino34 = frames.reduce((acc, f) => acc + f.nino34, 0) / frames.length;
+  
+  // Cria os valores do gráfico: se for SST, usa o valor bruto; se for anomalia, subtrai a média
+  const chartVals = frames.map(f => isSst ? f.nino34 : f.nino34 - avgNino34);
+  const currentVal = isSst ? current.nino34 : current.nino34 - avgNino34;
+
+  // Ajuste dinâmico do eixo Y
+  const minVal = isSst ? Math.min(20, ...chartVals) : Math.min(-2.5, ...chartVals);
+  const maxVal = isSst ? Math.max(30, ...chartVals) : Math.max(2.5, ...chartVals);
   const range = maxVal - minVal || 1;
 
   const xOf = (i: number) =>
@@ -109,86 +122,98 @@ function EnsoLiveChart({
   const yOf = (v: number) => padT + ((maxVal - v) / range) * plotH;
 
   const fullPath = frames
-    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(f.nino34).toFixed(1)}`)
+    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
     .join(" ");
 
   const activePath = frames
     .slice(0, currentIdx + 1)
-    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(f.nino34).toFixed(1)}`)
+    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
     .join(" ");
 
   const cx = xOf(currentIdx);
-  const cy = yOf(current.nino34);
-  const yZero = yOf(0);
-  const yWarm = yOf(0.5);
-  const yCool = yOf(-0.5);
-  const accentColor = getTempColor(current.nino34);
-
-  const bars = [
-    { key: "1+2", val: current.nino12 },
-    { key: "3", val: current.nino3 },
-    { key: "3.4", val: current.nino34 },
-    { key: "4", val: current.nino4 }
-  ];
+  const cy = yOf(currentVal);
+  
+  // Linhas de referência dinâmicas
+  const yZero = yOf(isSst ? 25 : 0);
+  const yWarm = yOf(isSst ? 28 : 0.5);
+  const yCool = yOf(isSst ? 22 : -0.5);
+  
+  const accentColor = isSst ? "#f97316" : getTempColor(currentVal);
 
   return (
-    <div className="metric-card">
+    <div className="metric-card" style={{ padding: 0, background: "transparent", border: "none" }}>
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          marginBottom: 6
+          marginBottom: 10,
+          padding: "0 10px"
         }}
       >
-        <div className="metric-label" style={{ margin: 0 }}>
-          NIÑO 3.4 · {current.label}
+        <div className="metric-label" style={{ margin: 0, fontSize: 12 }}>
+          EVOLUÇÃO TEMPORAL DO ÍNDICE NIÑO 3.4 ({isSst ? "SST" : "ANOMALIA"})
         </div>
-        <strong style={{ fontSize: 14, color: accentColor }}>
-          {fmtTemp(current.nino34)}
-        </strong>
+        <div style={{ display: "flex", gap: 15, alignItems: "baseline" }}>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)" }}>
+            {current.label}
+          </span>
+          <strong style={{ fontSize: 16, color: accentColor }}>
+            {isSst ? `${currentVal.toFixed(1)} °C` : fmtTemp(currentVal)}
+          </strong>
+        </div>
       </div>
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        style={{ width: "100%", height: "auto", display: "block" }}
+        style={{ width: "100%", height: "auto", display: "block", cursor: "crosshair" }}
         aria-label="Gráfico temporal do índice Niño 3.4"
+        onClick={(e) => {
+          if (!onSelectIdx) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const clickX = ((e.clientX - rect.left) / rect.width) * width;
+          const pct = (clickX - padL) / plotW;
+          const idx = Math.round(pct * (frames.length - 1));
+          onSelectIdx(Math.max(0, Math.min(frames.length - 1, idx)));
+        }}
       >
-        <line x1={padL} y1={yWarm} x2={width - padR} y2={yWarm} stroke="rgba(249,115,22,0.35)" strokeDasharray="2 2" strokeWidth={1} />
-        <line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
-        <line x1={padL} y1={yCool} x2={width - padR} y2={yCool} stroke="rgba(56,189,248,0.35)" strokeDasharray="2 2" strokeWidth={1} />
+        {/* Faixas de fundo */}
+        <rect x={padL} y={yWarm} width={plotW} height={yZero - yWarm} fill="rgba(249,115,22,0.08)" />
+        <rect x={padL} y={yZero} width={plotW} height={yCool - yZero} fill="rgba(56,189,248,0.08)" />
 
-        <text x={2} y={yWarm + 3} fontSize="7.5" fill="rgba(249,115,22,0.8)">+0.5</text>
-        <text x={9} y={yZero + 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">0</text>
-        <text x={2} y={yCool + 3} fontSize="7.5" fill="rgba(56,189,248,0.8)">-0.5</text>
+        {/* Linhas de referência */}
+        <line x1={padL} y1={yWarm} x2={width - padR} y2={yWarm} stroke="rgba(249,115,22,0.4)" strokeDasharray="2 2" strokeWidth={1} />
+        <line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
+        <line x1={padL} y1={yCool} x2={width - padR} y2={yCool} stroke="rgba(56,189,248,0.4)" strokeDasharray="2 2" strokeWidth={1} />
 
-        <path d={fullPath} fill="none" stroke="rgba(255,255,255,0.20)" strokeWidth={1.2} />
-        <path d={activePath} fill="none" stroke={accentColor} strokeWidth={1.9} strokeLinejoin="round" />
+        {/* Rótulos Y */}
+        <text x={padL - 5} y={yWarm + 4} fontSize="10" fill="rgba(249,115,22,0.8)" textAnchor="end">
+          {isSst ? "28°" : "+0.5"}
+        </text>
+        <text x={padL - 5} y={yZero + 4} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="end">
+          {isSst ? "25°" : "0"}
+        </text>
+        <text x={padL - 5} y={yCool + 4} fontSize="10" fill="rgba(56,189,248,0.8)" textAnchor="end">
+          {isSst ? "22°" : "-0.5"}
+        </text>
 
-        <line x1={cx} y1={padT} x2={cx} y2={height - padB} stroke="rgba(255,255,255,0.45)" strokeDasharray="2 2" strokeWidth={1} />
-        <circle cx={cx} cy={cy} r={3.6} fill={accentColor} stroke="#0b1220" strokeWidth={1.2} />
+        {/* Série completa */}
+        <path d={fullPath} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} />
+        
+        {/* Série ativa */}
+        <path d={activePath} fill="none" stroke={accentColor} strokeWidth={2.5} strokeLinejoin="round" />
 
-        <text x={padL} y={height - 3} fontSize="7.5" fill="rgba(255,255,255,0.45)">{frames[0].label.slice(0, 4)}</text>
-        <text x={width - padR} y={height - 3} fontSize="7.5" fill="rgba(255,255,255,0.45)" textAnchor="end">{frames[frames.length - 1].label.slice(0, 4)}</text>
+        {/* Cursor */}
+        <line x1={cx} y1={padT} x2={cx} y2={height - padB} stroke="rgba(255,255,255,0.5)" strokeDasharray="3 3" strokeWidth={1} />
+        <circle cx={cx} cy={cy} r={5} fill={accentColor} stroke="#0b1220" strokeWidth={2} />
+
+        {/* Rótulos X (Anos) */}
+        <text x={padL} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)">{frames[0].label.slice(0, 4)}</text>
+        <text x={width / 2} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="middle">
+          {frames[Math.floor(frames.length / 2)].label.slice(0, 4)}
+        </text>
+        <text x={width - padR} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="end">{frames[frames.length - 1].label.slice(0, 4)}</text>
       </svg>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-        {bars.map((b) => {
-          const pct = Math.min(100, (Math.abs(b.val) / 3.5) * 100);
-          const color = getTempColor(b.val);
-          return (
-            <div key={b.key} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.55)" }}>Niño {b.key}</div>
-              <div style={{ height: 4, background: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden", margin: "4px 0" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: color, transition: "width 220ms ease" }} />
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 600, color }}>
-                {b.val > 0 ? "+" : ""}{b.val.toFixed(1).replace(".", ",")}°
-              </div>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -254,43 +279,40 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [playing, series]);
 
-  // Lógica de Camada Refinada
   useEffect(() => {
     let cancelled = false;
 
     async function buildTexture() {
-      // Se for precipitação ou vento, volta para a Terra pura e avisa
       if (layer === "precip" || layer === "wind") {
         setGlobeTexture(EARTH_TEXTURE);
         setStatusMsg(`CAMADA ${layer.toUpperCase()} EM PREPARAÇÃO`);
         return;
       }
 
-      // Se for temperatura absoluta, volta para a Terra pura (já que não temos os dados)
-      if (layer === "sst") {
-        setGlobeTexture(EARTH_TEXTURE);
-        setStatusMsg(`TEMPERATURA ABSOLUTA EM PREPARAÇÃO`);
-        return;
-      }
-
-      // Lógica para Anomalia (padrão)
       if (!currentFrame) return;
 
-      const cached = textureCacheRef.current.get(currentFrame.texture);
+      const isAnomaly = layer === "anomaly";
+      const imageName = isAnomaly 
+        ? `datasets/anomaly/oisst_anom_${currentFrame.label}.png` 
+        : `datasets/sst/oisst_sst_${currentFrame.label}.png`;
+        
+      const cacheKey = imageName; 
+
+      const cached = textureCacheRef.current.get(cacheKey);
       if (cached) {
         setGlobeTexture(cached);
-        setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label}`);
+        setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label} (${isAnomaly ? "Anomalia" : "SST"})`);
         return;
       }
 
       const base = import.meta.env.BASE_URL;
-      const overlayUrl = `${base}${currentFrame.texture}`;
+      const overlayUrl = `${base}${imageName}`;
 
       try {
         if (!earthImgRef.current) {
           earthImgRef.current = await loadImage(EARTH_TEXTURE);
         }
-        const anomImg = await loadImage(overlayUrl);
+        const overlayImg = await loadImage(overlayUrl);
         if (cancelled) return;
 
         const canvas = document.createElement("canvas");
@@ -300,18 +322,22 @@ export default function App() {
         if (!ctx) return;
 
         ctx.drawImage(earthImgRef.current, 0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "rgba(4, 12, 24, 0.28)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.globalAlpha = 0.88;
-        ctx.drawImage(anomImg, 0, 0, canvas.width, canvas.height);
+        
+        if (isAnomaly) {
+          ctx.fillStyle = "rgba(4, 12, 24, 0.28)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        ctx.globalAlpha = isAnomaly ? 0.88 : 1.0;
+        ctx.drawImage(overlayImg, 0, 0, canvas.width, canvas.height);
         ctx.globalAlpha = 1.0;
 
         const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-        textureCacheRef.current.set(currentFrame.texture, dataUrl);
+        textureCacheRef.current.set(cacheKey, dataUrl);
 
         if (!cancelled) {
           setGlobeTexture(dataUrl);
-          setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label}`);
+          setStatusMsg(`NOAA OISST V2.1 · ${currentFrame.label} (${isAnomaly ? "Anomalia" : "SST"})`);
         }
       } catch (err: any) {
         console.error("Erro ao compor textura climática:", err);
@@ -343,7 +369,7 @@ export default function App() {
       })
     : "Carregando...";
 
-  const firstYear = series?.frames[0]?.label.slice(0, 4) ?? "2023";
+  const firstYear = series?.frames[0]?.label.slice(0, 4) ?? "1981";
   const lastYear = series?.frames[series.frames.length - 1]?.label.slice(0, 4) ?? "2026";
 
   return (
@@ -374,7 +400,7 @@ export default function App() {
             <label htmlFor="month-select">MÊS DE VISUALIZAÇÃO</label>
             <select id="month-select" value={frameIdx} onChange={(e) => { setPlaying(false); setFrameIdx(Number(e.target.value)); }}>
               {series?.frames.map((f, idx) => (
-                <option key={f.label} value={idx}>{f.label} (Niño 3.4: {fmtTemp(f.nino34)})</option>
+                <option key={f.label} value={idx}>{f.label}</option>
               ))}
             </select>
           </div>
@@ -384,8 +410,6 @@ export default function App() {
             <select id="layer" value={layer} onChange={(e) => setLayer(e.target.value)}>
               <option value="anomaly">Anomalia de temperatura (SST)</option>
               <option value="sst">Temperatura absoluta do mar (SST)</option>
-              <option value="precip">Precipitação</option>
-              <option value="wind">Ventos</option>
             </select>
           </div>
 
@@ -406,11 +430,9 @@ export default function App() {
             <button className={`toggle ${showNino ? "active" : ""}`} onClick={() => setShowNino(!showNino)} aria-label="Alternar área de destaque"><span /></button>
           </div>
 
-          <EnsoLiveChart frames={series?.frames ?? []} currentIdx={frameIdx} />
-
           <div className="notice">
             <span className="notice-icon">i</span>
-            <p>Médias mensais de anomalia de TSM global extraídas do NOAA OISST v2.1 via Google Earth Engine.</p>
+            <p>Médias mensais de TSM global extraídas do NOAA OISST v2.1 via Google Earth Engine.</p>
           </div>
           <div className="sidebar-footer">CLIMATE EARTH 3D · VERSÃO 0.3</div>
         </aside>
@@ -455,6 +477,18 @@ export default function App() {
             <div className="globe-coordinates">0° N&nbsp;&nbsp; 115° W</div>
           </div>
 
+          <div className="chart-panel" style={{ marginTop: 20, background: "rgba(10, 26, 46, 0.6)", padding: 20, borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)" }}>
+            <EnsoLiveChart 
+              frames={series?.frames ?? []} 
+              currentIdx={frameIdx} 
+              layer={layer}
+              onSelectIdx={(idx) => {
+                setPlaying(false);
+                setFrameIdx(idx);
+              }}
+            />
+          </div>
+
           <div className="bottom-panel">
             <div className="timeline-heading">
               <div>
@@ -488,6 +522,29 @@ export default function App() {
           </div>
         </section>
       </section>
+      <footer className="app-footer">
+        <div className="footer-left">
+          <span>CLIMATE EARTH 3D</span>
+          <span>VERSÃO 0.3</span>
+          <span style={{ opacity: 0.7 }}>
+            FONTE:{" "}
+            <a href="https://developers.google.com/earth-engine/datasets/catalog/NOAA_CDR_OISST_V2_1" target="_blank" rel="noreferrer" style={{ color: "#4b9bd8", textDecoration: "none" }}>
+              NOAA OISST V2.1
+            </a>{" "}
+            via{" "}
+            <a href="https://earthengine.google.com/" target="_blank" rel="noreferrer" style={{ color: "#4b9bd8", textDecoration: "none" }}>
+              Google Earth Engine
+            </a>
+          </span>
+        </div>
+        <div className="footer-right">
+          <span>DESENVOLVIDO POR PROF. DR. RODRIGO MOREIRA - UNIR</span>
+          <a href="mailto:rodrigo.moreira@unir.br" style={{ color: "#4b9bd8", textDecoration: "none" }}>
+            rodrigo.moreira@unir.br
+          </a>
+          <span>2024</span>
+        </div>
+      </footer>
     </main>
   );
 }
