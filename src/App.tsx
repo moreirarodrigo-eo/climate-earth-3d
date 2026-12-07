@@ -105,14 +105,11 @@ function EnsoLiveChart({
 
   const isSst = layer === "sst";
   
-  // Calcula a média histórica para a anomalia (baseada em todos os dados do JSON)
   const avgNino34 = frames.reduce((acc, f) => acc + f.nino34, 0) / frames.length;
   
-  // Cria os valores do gráfico: se for SST, usa o valor bruto; se for anomalia, subtrai a média
   const chartVals = frames.map(f => isSst ? f.nino34 : f.nino34 - avgNino34);
   const currentVal = isSst ? current.nino34 : current.nino34 - avgNino34;
 
-  // Ajuste dinâmico do eixo Y
   const minVal = isSst ? Math.min(20, ...chartVals) : Math.min(-2.5, ...chartVals);
   const maxVal = isSst ? Math.max(30, ...chartVals) : Math.max(2.5, ...chartVals);
   const range = maxVal - minVal || 1;
@@ -121,19 +118,20 @@ function EnsoLiveChart({
     frames.length <= 1 ? padL : padL + (i / (frames.length - 1)) * plotW;
   const yOf = (v: number) => padT + ((maxVal - v) / range) * plotH;
 
+  // CORREÇÃO: Removido o parâmetro 'f' que não era usado
   const fullPath = frames
-    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
+    .map((_, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
     .join(" ");
 
+  // CORREÇÃO: Removido o parâmetro 'f' que não era usado
   const activePath = frames
     .slice(0, currentIdx + 1)
-    .map((f, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
+    .map((_, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
     .join(" ");
 
   const cx = xOf(currentIdx);
   const cy = yOf(currentVal);
   
-  // Linhas de referência dinâmicas
   const yZero = yOf(isSst ? 25 : 0);
   const yWarm = yOf(isSst ? 28 : 0.5);
   const yCool = yOf(isSst ? 22 : -0.5);
@@ -177,16 +175,13 @@ function EnsoLiveChart({
           onSelectIdx(Math.max(0, Math.min(frames.length - 1, idx)));
         }}
       >
-        {/* Faixas de fundo */}
         <rect x={padL} y={yWarm} width={plotW} height={yZero - yWarm} fill="rgba(249,115,22,0.08)" />
         <rect x={padL} y={yZero} width={plotW} height={yCool - yZero} fill="rgba(56,189,248,0.08)" />
 
-        {/* Linhas de referência */}
         <line x1={padL} y1={yWarm} x2={width - padR} y2={yWarm} stroke="rgba(249,115,22,0.4)" strokeDasharray="2 2" strokeWidth={1} />
         <line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
         <line x1={padL} y1={yCool} x2={width - padR} y2={yCool} stroke="rgba(56,189,248,0.4)" strokeDasharray="2 2" strokeWidth={1} />
 
-        {/* Rótulos Y */}
         <text x={padL - 5} y={yWarm + 4} fontSize="10" fill="rgba(249,115,22,0.8)" textAnchor="end">
           {isSst ? "28°" : "+0.5"}
         </text>
@@ -197,17 +192,12 @@ function EnsoLiveChart({
           {isSst ? "22°" : "-0.5"}
         </text>
 
-        {/* Série completa */}
         <path d={fullPath} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} />
-        
-        {/* Série ativa */}
         <path d={activePath} fill="none" stroke={accentColor} strokeWidth={2.5} strokeLinejoin="round" />
 
-        {/* Cursor */}
         <line x1={cx} y1={padT} x2={cx} y2={height - padB} stroke="rgba(255,255,255,0.5)" strokeDasharray="3 3" strokeWidth={1} />
         <circle cx={cx} cy={cy} r={5} fill={accentColor} stroke="#0b1220" strokeWidth={2} />
 
-        {/* Rótulos X (Anos) */}
         <text x={padL} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)">{frames[0].label.slice(0, 4)}</text>
         <text x={width / 2} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="middle">
           {frames[Math.floor(frames.length / 2)].label.slice(0, 4)}
