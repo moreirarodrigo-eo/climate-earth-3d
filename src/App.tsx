@@ -528,11 +528,11 @@ export default function App() {
           </span>
         </div>
         <div className="footer-right">
-          <span>DESENVOLVIDO POR PROF. DR. RODRIGO MOREIRA - UNIR</span>
+          <span>DESENVOLVIDO POR PROF. DR. RODRIGO MOREIRA - UNIR </span>
           <a href="mailto:rodrigo.moreira@unir.br" style={{ color: "#4b9bd8", textDecoration: "none" }}>
             rodrigo.moreira@unir.br
           </a>
-          <span>2024</span>
+          <span>2026</span>
         </div>
       </footer>
     </main>
