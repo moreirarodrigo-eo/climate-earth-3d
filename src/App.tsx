@@ -94,12 +94,12 @@ function EnsoLiveChart({
   }
 
   const current = frames[currentIdx] ?? frames[0];
-  const width = 800; 
-  const height = 180; 
+  const width = 1000; 
+  const height = 140; // Reduzido para ocupar menos espaço
   const padL = 40;
   const padR = 20;
-  const padT = 20;
-  const padB = 30;
+  const padT = 10;
+  const padB = 20;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -118,12 +118,10 @@ function EnsoLiveChart({
     frames.length <= 1 ? padL : padL + (i / (frames.length - 1)) * plotW;
   const yOf = (v: number) => padT + ((maxVal - v) / range) * plotH;
 
-  // CORREÇÃO: Removido o parâmetro 'f' que não era usado
   const fullPath = frames
     .map((_, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
     .join(" ");
 
-  // CORREÇÃO: Removido o parâmetro 'f' que não era usado
   const activePath = frames
     .slice(0, currentIdx + 1)
     .map((_, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(chartVals[i]).toFixed(1)}`)
@@ -138,6 +136,23 @@ function EnsoLiveChart({
   
   const accentColor = isSst ? "#f97316" : getTempColor(currentVal);
 
+  // Função para exportar CSV
+  const handleExportCSV = () => {
+    const header = "Data,Nino 1+2,Nino 3,Nino 3.4,Nino 4\n";
+    const rows = frames.map(f => 
+      `${f.label},${f.nino12},${f.nino3},${f.nino34},${f.nino4}`
+    ).join("\n");
+    
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "enso_series.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="metric-card" style={{ padding: 0, background: "transparent", border: "none" }}>
       <div
@@ -145,21 +160,39 @@ function EnsoLiveChart({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          marginBottom: 10,
+          marginBottom: 6,
           padding: "0 10px"
         }}
       >
-        <div className="metric-label" style={{ margin: 0, fontSize: 12 }}>
-          EVOLUÇÃO TEMPORAL DO ÍNDICE NIÑO 3.4 ({isSst ? "SST" : "ANOMALIA"})
-        </div>
         <div style={{ display: "flex", gap: 15, alignItems: "baseline" }}>
+          <div className="metric-label" style={{ margin: 0, fontSize: 12 }}>
+            EVOLUÇÃO TEMPORAL DO ÍNDICE NIÑO 3.4 ({isSst ? "SST" : "ANOMALIA"})
+          </div>
           <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)" }}>
             {current.label}
           </span>
-          <strong style={{ fontSize: 16, color: accentColor }}>
+          <strong style={{ fontSize: 14, color: accentColor }}>
             {isSst ? `${currentVal.toFixed(1)} °C` : fmtTemp(currentVal)}
           </strong>
         </div>
+        
+        {/* Botão de Exportar CSV */}
+        <button 
+          onClick={handleExportCSV}
+          style={{
+            background: "rgba(75, 155, 216, 0.2)",
+            color: "#4b9bd8",
+            border: "1px solid #4b9bd8",
+            padding: "4px 10px",
+            borderRadius: 4,
+            fontSize: 10,
+            cursor: "pointer",
+            fontWeight: "bold",
+            transition: "all 0.2s"
+          }}
+        >
+          ⬇ EXPORTAR CSV
+        </button>
       </div>
 
       <svg
@@ -182,27 +215,27 @@ function EnsoLiveChart({
         <line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke="rgba(255,255,255,0.3)" strokeWidth={1} />
         <line x1={padL} y1={yCool} x2={width - padR} y2={yCool} stroke="rgba(56,189,248,0.4)" strokeDasharray="2 2" strokeWidth={1} />
 
-        <text x={padL - 5} y={yWarm + 4} fontSize="10" fill="rgba(249,115,22,0.8)" textAnchor="end">
+        <text x={padL - 5} y={yWarm + 4} fontSize="9" fill="rgba(249,115,22,0.8)" textAnchor="end">
           {isSst ? "28°" : "+0.5"}
         </text>
-        <text x={padL - 5} y={yZero + 4} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="end">
+        <text x={padL - 5} y={yZero + 4} fontSize="9" fill="rgba(255,255,255,0.5)" textAnchor="end">
           {isSst ? "25°" : "0"}
         </text>
-        <text x={padL - 5} y={yCool + 4} fontSize="10" fill="rgba(56,189,248,0.8)" textAnchor="end">
+        <text x={padL - 5} y={yCool + 4} fontSize="9" fill="rgba(56,189,248,0.8)" textAnchor="end">
           {isSst ? "22°" : "-0.5"}
         </text>
 
         <path d={fullPath} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} />
-        <path d={activePath} fill="none" stroke={accentColor} strokeWidth={2.5} strokeLinejoin="round" />
+        <path d={activePath} fill="none" stroke={accentColor} strokeWidth={2} strokeLinejoin="round" />
 
         <line x1={cx} y1={padT} x2={cx} y2={height - padB} stroke="rgba(255,255,255,0.5)" strokeDasharray="3 3" strokeWidth={1} />
-        <circle cx={cx} cy={cy} r={5} fill={accentColor} stroke="#0b1220" strokeWidth={2} />
+        <circle cx={cx} cy={cy} r={4} fill={accentColor} stroke="#0b1220" strokeWidth={1.5} />
 
-        <text x={padL} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)">{frames[0].label.slice(0, 4)}</text>
-        <text x={width / 2} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="middle">
+        <text x={padL} y={height - 3} fontSize="9" fill="rgba(255,255,255,0.5)">{frames[0].label.slice(0, 4)}</text>
+        <text x={width / 2} y={height - 3} fontSize="9" fill="rgba(255,255,255,0.5)" textAnchor="middle">
           {frames[Math.floor(frames.length / 2)].label.slice(0, 4)}
         </text>
-        <text x={width - padR} y={height - 5} fontSize="10" fill="rgba(255,255,255,0.5)" textAnchor="end">{frames[frames.length - 1].label.slice(0, 4)}</text>
+        <text x={width - padR} y={height - 3} fontSize="9" fill="rgba(255,255,255,0.5)" textAnchor="end">{frames[frames.length - 1].label.slice(0, 4)}</text>
       </svg>
     </div>
   );
@@ -224,6 +257,9 @@ export default function App() {
   const [showNino, setShowNino] = useState(true);
   const [highlightRegion, setHighlightRegion] = useState<keyof typeof REGIONS>("nino3");
   const [statusMsg, setStatusMsg] = useState("CARREGANDO SÉRIE NOAA...");
+  
+  // NOVO ESTADO: Velocidade em frames por segundo (fps)
+  const [fps, setFps] = useState(1.25); 
 
   const currentFrame = series?.frames[frameIdx] ?? null;
 
@@ -261,13 +297,18 @@ export default function App() {
       });
   }, []);
 
+  // Lógica de animação atualizada para usar o FPS escolhido
   useEffect(() => {
     if (!playing || !series || series.frames.length === 0) return;
+    
+    // Converte fps (ex: 1.25) para milissegundos (ex: 800ms)
+    const intervalMs = 1000 / fps; 
+    
     const timer = window.setInterval(() => {
       setFrameIdx((prev) => (prev + 1) % series.frames.length);
-    }, 800);
+    }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [playing, series]);
+  }, [playing, series, fps]);
 
   useEffect(() => {
     let cancelled = false;
@@ -403,6 +444,19 @@ export default function App() {
             </select>
           </div>
 
+          {/* NOVO CONTROLE DE VELOCIDADE */}
+          <div className="control-group">
+            <label htmlFor="fps">VELOCIDADE DA ANIMAÇÃO</label>
+            <select id="fps" value={fps} onChange={(e) => setFps(Number(e.target.value))}>
+              <option value="0.5">0.5x (Lento)</option>
+              <option value="1">1.0x (Normal)</option>
+              <option value="1.25">1.25x (Padrão)</option>
+              <option value="2">2.0x (Rápido)</option>
+              <option value="5">5.0x (Muito Rápido)</option>
+              <option value="10">10.0x (Extremo)</option>
+            </select>
+          </div>
+
           <div className="control-group">
             <label htmlFor="region-select">ÁREA DE DESTAQUE (HIGHLIGHT)</label>
             <select id="region-select" value={highlightRegion} onChange={(e) => setHighlightRegion(e.target.value as keyof typeof REGIONS)}>
@@ -467,7 +521,7 @@ export default function App() {
             <div className="globe-coordinates">0° N&nbsp;&nbsp; 115° W</div>
           </div>
 
-          <div className="chart-panel" style={{ marginTop: 20, background: "rgba(10, 26, 46, 0.6)", padding: 20, borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)" }}>
+          <div className="chart-panel" style={{ marginTop: 15, background: "rgba(10, 26, 46, 0.6)", padding: 10, borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)" }}>
             <EnsoLiveChart 
               frames={series?.frames ?? []} 
               currentIdx={frameIdx} 
