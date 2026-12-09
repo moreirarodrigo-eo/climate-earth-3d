@@ -11,7 +11,7 @@ END_YEAR = 2026
 # Define o diretório base e a pasta específica para SST
 OUT_DIR = os.path.join("public", "datasets")
 FRAMES_DIR = os.path.join(OUT_DIR, "sst")  # <-- MUDANÇA AQUI
-TS_PATH = os.path.join(OUT_DIR, "timeseries.json")
+TS_PATH = os.path.join(OUT_DIR, "timeseries_sst.json")
 
 # Cria a pasta se não existir
 os.makedirs(FRAMES_DIR, exist_ok=True)
